@@ -14,7 +14,14 @@ import { PhaseBadge, ProgressBar } from './Primitives';
  * card à mostra. A partir de 4 processos, o cliente pode alternar para uma
  * lista compacta.
  */
-export function ProcessOverview({ processes }: { processes: ProcessSummaryDTO[] }) {
+export function ProcessOverview({
+  processes,
+  hrefBase = '/processos',
+}: {
+  processes: ProcessSummaryDTO[];
+  /** Prefixo das rotas. A demo estática usa /demo/{contato}/processos. */
+  hrefBase?: string;
+}) {
   const [compact, setCompact] = useState(false);
   const [active, setActive] = useState(0);
   const trackRef = useRef<HTMLDivElement | null>(null);
@@ -94,7 +101,7 @@ export function ProcessOverview({ processes }: { processes: ProcessSummaryDTO[] 
           {processes.map((process) => (
             <li key={process.id}>
               <Link
-                href={`/processos/${process.id}`}
+                href={`${hrefBase}/${process.id}`}
                 className="flex items-center gap-4 rounded-xl border border-line bg-ink-800/45 px-4 py-3.5 transition-colors hover:border-azure/40 hover:bg-ink-700/50"
               >
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-azure/30 bg-azure/10 text-sm tabular-nums text-azure-bright">
@@ -124,7 +131,7 @@ export function ProcessOverview({ processes }: { processes: ProcessSummaryDTO[] 
               className="snap-row -mx-5 flex gap-3 overflow-x-auto px-5 pb-2 md:mx-0 md:px-0"
             >
               {processes.map((process) => (
-                <ProcessCard key={process.id} process={process} />
+                <ProcessCard key={process.id} process={process} hrefBase={hrefBase} />
               ))}
             </div>
             {processes.length > 1 ? (
@@ -201,10 +208,16 @@ function ArrowButton({
   );
 }
 
-function ProcessCard({ process }: { process: ProcessSummaryDTO }) {
+function ProcessCard({
+  process,
+  hrefBase,
+}: {
+  process: ProcessSummaryDTO;
+  hrefBase: string;
+}) {
   return (
     <Link
-      href={`/processos/${process.id}`}
+      href={`${hrefBase}/${process.id}`}
       className="snap-item group flex w-[88%] shrink-0 flex-col justify-between rounded-xl2 border border-line bg-ink-800/45 p-5 shadow-card transition-colors hover:border-azure/40 hover:bg-ink-700/45 sm:w-[21rem]"
     >
       <div className="space-y-3 sm:min-h-[8.5rem]">

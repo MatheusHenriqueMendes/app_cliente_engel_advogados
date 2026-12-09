@@ -1,0 +1,65 @@
+name: Demonstração no GitHub Pages
+
+# Publica a build estática com dados fictícios, para os gestores revisarem os
+# textos da trilha e a navegação. Nada aqui toca o Bitrix24: a demo não tem
+# servidor, não tem webhook e não lê dado de cliente real.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Uma publicação por vez; não cancela a que já está correndo.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  construir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+
+      - run: npm ci
+
+      - name: Configurar o Pages
+        id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Build da demonstração
+        run: npm run build:demo
+        env:
+          # No Pages o site fica em /<repositorio>, não na raiz do domínio.
+          DEMO_BASE_PATH: ${{ steps.pages.outputs.base_path }}
+
+      - name: Conferir que nenhum segredo entrou na build
+        run: |
+          if grep -rIq "bitrix24.com.br/rest/" out; then
+            echo "Webhook encontrado na build estática. Publicação abortada."
+            exit 1
+          fi
+          echo "Build limpa."
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: out
+
+  publicar:
+    needs: construir
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

@@ -4,10 +4,21 @@ import { useRouter } from 'next/navigation';
 
 import { EngelLogo } from './EngelLogo';
 
-export function AppHeader({ firstName }: { firstName: string }) {
+export function AppHeader({
+  firstName,
+  exitHref,
+}: {
+  firstName: string;
+  /** Quando informado, "Sair" apenas navega — usado no modo demonstração. */
+  exitHref?: string;
+}) {
   const router = useRouter();
 
   async function sair() {
+    if (exitHref) {
+      router.replace(exitHref);
+      return;
+    }
     await fetch('/api/auth/sair', { method: 'POST' });
     router.replace('/acesso');
     router.refresh();

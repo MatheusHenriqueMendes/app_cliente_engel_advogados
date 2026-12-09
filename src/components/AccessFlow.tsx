@@ -36,6 +36,14 @@ export function AccessFlow() {
     if (step === 'codigo') boxes.current[0]?.focus();
   }, [step]);
 
+  // Envia assim que os seis dígitos existem, venham de digitação ou colagem.
+  useEffect(() => {
+    const preenchido = digits.join('');
+    if (step !== 'codigo' || preenchido.length !== 6 || busy) return;
+    void submitCode(preenchido);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [digits, step]);
+
   const cpfDigits = onlyDigits(cpf);
   const cpfReady = cpfDigits.length === 11 && isValidCpf(cpfDigits);
   const code = digits.join('');
@@ -126,17 +134,32 @@ export function AccessFlow() {
 
     setDigits((prev) => {
       const next = [...prev];
-      // Colagem do código inteiro a partir de qualquer caixa.
       value.split('').forEach((char, offset) => {
         if (index + offset < 6) next[index + offset] = char;
       });
-      const filled = next.join('');
-      if (filled.length === 6) void submitCode(filled);
       return next;
     });
 
     const target = Math.min(5, index + value.length);
     boxes.current[target]?.focus();
+  }
+
+  /**
+   * Colagem do código recebido por e-mail. Tratada à parte do `onChange`
+   * porque nem toda colagem chega como um único evento de mudança.
+   */
+  function onPaste(index: number, event: React.ClipboardEvent<HTMLInputElement>) {
+    const texto = event.clipboardData.getData('text').replace(/\D/g, '');
+    if (!texto) return;
+    event.preventDefault();
+    setDigits((prev) => {
+      const next = [...prev];
+      texto.split('').forEach((char, offset) => {
+        if (index + offset < 6) next[index + offset] = char;
+      });
+      return next;
+    });
+    boxes.current[Math.min(5, index + texto.length)]?.focus();
   }
 
   function onKeyDown(index: number, event: React.KeyboardEvent<HTMLInputElement>) {
@@ -218,6 +241,7 @@ export function AccessFlow() {
             }}
             value={digit}
             onChange={(e) => writeDigit(index, e.target.value)}
+            onPaste={(e) => onPaste(index, e)}
             onKeyDown={(e) => onKeyDown(index, e)}
             inputMode="numeric"
             autoComplete={index === 0 ? 'one-time-code' : 'off'}

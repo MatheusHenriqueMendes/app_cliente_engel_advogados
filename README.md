@@ -211,6 +211,54 @@ sentença, montagem da linha do tempo, diretrizes de linguagem e o teste de
 segurança que garante que nenhuma descrição interna de tarefa chega ao JSON da API.
 
 
+
+---
+
+## Demonstração para os gestores (GitHub Pages)
+
+O app completo precisa de servidor. Para os gestores revisarem os textos da
+trilha, as fases e a navegação sem esperar deploy, existe uma **build estática
+com dados fictícios**, publicada automaticamente no GitHub Pages.
+
+```bash
+npm run build:demo        # gera ./out
+npx serve out             # conferir localmente
+```
+
+A demo nasce do mesmo código: mesma matriz da trilha, mesmas funções de
+tradução, mesmos componentes. O que muda é a origem dos dados (a camada de
+mock, em tempo de build) e a ausência de sessão — qualquer código de seis
+dígitos entra, porque não há servidor nem e-mail.
+
+**Nenhum dado real sai do Bitrix24.** A build estática não tem webhook, não faz
+requisição a lugar nenhum e o workflow falha de propósito se encontrar qualquer
+URL de webhook dentro de `out/`. Um aviso fixo no topo de toda tela diz que os
+dados são fictícios.
+
+Publicação: `.github/workflows/pages.yml` roda a cada push na `main`.
+
+### O que pedir aos gestores
+
+A demo serve para decidir o que ainda está em aberto:
+
+1. Os textos de cada etapa dizem o que o cliente precisa saber, sem juridiquês?
+2. O título do caso — parte contrária mais número do processo — funciona?
+3. A trava da sentença está no tom certo?
+4. Falta alguma etapa na linha do tempo, ou sobra alguma?
+5. O card de prazo superado explica o suficiente sem prometer nada?
+
+### Rotas da demo
+
+| Rota | O que mostra |
+| --- | --- |
+| `/demo` | Tela de acesso, com os três CPFs de exemplo |
+| `/demo/1001/processos` | Quatro casos: documentos, prazo superado, alvará |
+| `/demo/1002/processos` | Sentença com a trava de contato ativa |
+| `/demo/1003/processos` | Custas a pagar e processo arquivado |
+
+As rotas `/demo` também existem na build com servidor. Se não quiser isso em
+produção, basta remover `src/app/demo` antes do deploy do app real.
+
 ---
 
 ## Como publicar na web

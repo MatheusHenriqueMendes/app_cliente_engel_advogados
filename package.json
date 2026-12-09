@@ -10,7 +10,8 @@
     "lint": "next lint",
     "test": "vitest run",
     "test:watch": "vitest",
-    "bitrix:discovery": "tsx scripts/bitrix-discovery.ts"
+    "bitrix:discovery": "tsx scripts/bitrix-discovery.ts",
+    "build:demo": "node scripts/build-demo.mjs"
   },
   "dependencies": {
     "ioredis": "^5.11.1",

@@ -6,12 +6,18 @@ import { useState } from 'react';
 import type { ClientProcessDTO, PhaseGroupDTO } from '@/lib/dto/client-process';
 import { PhaseBadge, ProgressBar, StatusDot, formatLongDate } from './Primitives';
 
-export function ProcessDetail({ process }: { process: ClientProcessDTO }) {
+export function ProcessDetail({
+  process,
+  backHref = '/processos',
+}: {
+  process: ClientProcessDTO;
+  backHref?: string;
+}) {
   return (
     <div className="space-y-8">
       <div>
         <Link
-          href="/processos"
+          href={backHref}
           className="inline-flex items-center gap-1.5 text-xs text-mist/45 transition-colors hover:text-mist/80"
         >
           <span aria-hidden>‹</span> Todos os processos

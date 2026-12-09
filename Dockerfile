@@ -12,6 +12,7 @@ WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # O build baixa as fontes do Google uma única vez e as embute no bundle.
+ENV BUILD_STANDALONE=1
 RUN npm run build
 
 # ─── 3. runtime ──────────────────────────────────────────────────────────────

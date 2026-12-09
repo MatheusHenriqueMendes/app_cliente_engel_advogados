@@ -1,0 +1,44 @@
+# Subida local ou em VPS com Docker.
+#
+# O Redis aqui é opcional para uma instância única, e obrigatório assim que
+# houver mais de uma réplica: é ele que mantém o desafio de OTP visível entre
+# as instâncias. Em VPS que já roda Redis, aponte REDIS_URL para ele e remova
+# o serviço `redis` deste arquivo, usando um REDIS_PREFIX próprio.
+
+services:
+  painel:
+    build: .
+    restart: unless-stopped
+    ports:
+      - '3000:3000'
+    environment:
+      NODE_ENV: production
+      BITRIX24_WEBHOOK_URL: ${BITRIX24_WEBHOOK_URL}
+      USE_BITRIX_MOCK: ${USE_BITRIX_MOCK:-false}
+      BITRIX24_DEAL_CATEGORY_ID: '307'
+      BITRIX24_ONBOARDING_CATEGORY_ID: '191'
+      BITRIX24_DEADLINE_GROUP_ID: '551'
+      BITRIX24_CONTACT_CPF_FIELD: UF_CRM_1593099636001
+      SESSION_SECRET: ${SESSION_SECRET}
+      SESSION_TTL_MINUTES: '30'
+      OTP_PROVIDER: ${OTP_PROVIDER:-email}
+      SMTP_HOST: ${SMTP_HOST}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER}
+      SMTP_PASSWORD: ${SMTP_PASSWORD}
+      SMTP_FROM: ${SMTP_FROM}
+      REDIS_URL: redis://redis:6379
+      REDIS_PREFIX: 'painel-engel:'
+    depends_on:
+      redis:
+        condition: service_healthy
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ['redis-server', '--save', '', '--appendonly', 'no']
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 10s
+      timeout: 3s
+      retries: 5

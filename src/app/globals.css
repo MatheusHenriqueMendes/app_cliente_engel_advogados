@@ -1,0 +1,55 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #050c19;
+  color: #efefef;
+  -webkit-font-smoothing: antialiased;
+}
+
+body {
+  /* Fundo com a profundidade do brandbook: azul noite sobre quase preto. */
+  background-image:
+    radial-gradient(900px 520px at 78% -8%, rgba(8, 88, 175, 0.2), transparent 62%),
+    radial-gradient(620px 420px at 6% 102%, rgba(22, 39, 66, 0.55), transparent 60%);
+  background-attachment: fixed;
+  min-height: 100dvh;
+}
+
+/* Respeita a area segura do iOS em PWA instalado. */
+.safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
+.safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
+
+/* Carrossel horizontal: Telas 2 (desktop e mobile). */
+.snap-row {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+  overscroll-behavior-x: contain;
+}
+.snap-row::-webkit-scrollbar { display: none; }
+.snap-item { scroll-snap-align: center; scroll-snap-stop: always; }
+
+@media (min-width: 768px) {
+  .snap-item { scroll-snap-align: start; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Campo de OTP: um digito por caixa. */
+.otp-box {
+  caret-color: #4343ff;
+  font-variant-numeric: tabular-nums;
+}

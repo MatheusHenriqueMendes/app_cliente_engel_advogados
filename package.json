@@ -1,0 +1,36 @@
+{
+  "name": "painel-engel-advogados",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Painel de Acompanhamento Processual da Engel Advogados",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "bitrix:discovery": "tsx scripts/bitrix-discovery.ts"
+  },
+  "dependencies": {
+    "ioredis": "^5.11.1",
+    "jose": "^5.9.6",
+    "next": "14.2.33",
+    "nodemailer": "^6.10.1",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^3.23.8"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "@types/nodemailer": "^8.0.2",
+    "@types/react": "^18.3.3",
+    "@types/react-dom": "^18.3.0",
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.39",
+    "tailwindcss": "^3.4.6",
+    "tsx": "^4.16.2",
+    "typescript": "^5.5.3",
+    "vitest": "^2.0.3"
+  }
+}

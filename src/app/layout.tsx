@@ -25,11 +25,14 @@ const sans = Inter({
   display: 'swap',
 });
 
+/** Prefixo do site. Vazio no app; o subcaminho do Pages na build da demo. */
+const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? '';
+
 export const metadata: Metadata = {
   title: 'Painel do cliente — Engel Advogados',
   description:
     'Acompanhe a fase, o prazo estimado e o próximo passo do seu caso na Engel Advogados.',
-  manifest: '/manifest.webmanifest',
+  manifest: `${basePath}/manifest.webmanifest`,
   appleWebApp: {
     capable: true,
     statusBarStyle: 'black-translucent',

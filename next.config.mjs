@@ -44,6 +44,13 @@ const nextConfig = {
         basePath: process.env.DEMO_BASE_PATH ?? '',
         trailingSlash: true,
         images: { unoptimized: true },
+        // O cliente precisa saber o prefixo para montar URLs absolutas
+        // (manifesto, service worker). Sem isso, tudo aponta para a raiz do
+        // domínio, que no GitHub Pages não é onde o site está.
+        env: {
+          NEXT_PUBLIC_BASE_PATH: process.env.DEMO_BASE_PATH ?? '',
+          NEXT_PUBLIC_DEMO: '1',
+        },
       }
     : { headers: securityHeaders }),
 };

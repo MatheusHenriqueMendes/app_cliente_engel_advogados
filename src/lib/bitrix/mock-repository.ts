@@ -288,6 +288,71 @@ const DEALS: MockDeal[] = [
     ],
   },
 
+  /* ─── 8. Fase 3 — análise inicial do juiz, com emenda em curso ────────── */
+  {
+    ID: '5008',
+    TITLE: `[2.3] CS - Gestão Processual - ID: 5008`,
+    CATEGORY_ID: String(J),
+    STAGE_ID: 'C307:UC_JUOUX0',
+    CONTACT_ID: '1003',
+    DATE_CREATE: daysAgo(55),
+    DATE_MODIFY: daysAgo(5),
+    CLOSED: 'N',
+    [F_REU]: 'COMERCIO DE MOVEIS PLANEJADOS LTDA',
+    [F_CASE]: '5004321-18.2026.8.16.0001',
+    [F_TRIBUNAL]: 'Tribunal de Justiça do Paraná',
+    __history: [
+      { stage: 'C307:UC_JUOUX0', at: daysAgo(55), category: J },
+    ],
+    __tasks: [
+      {
+        id: '90081',
+        title: 'Prazo - Emenda à inicial art. 321 CPC - VC - ID: 5008',
+        status: '3',
+        deadline: daysAhead(7),
+        createdDate: daysAgo(5),
+        closedDate: null,
+        groupId: GROUP,
+        ufCrmTask: ['D_5008'],
+        description:
+          'Cumprir despacho fls. 42. [USER=312]Dra. Camila[/USER] revisa antes do protocolo.',
+      },
+      {
+        id: '90082',
+        title: 'Prazo - Esclarecimentos ao juízo - ID: 5008',
+        status: '2',
+        deadline: daysAgo(3),
+        createdDate: daysAgo(5),
+        closedDate: null,
+        groupId: GROUP,
+        ufCrmTask: ['D_5008'],
+        description: 'Responder despacho. Uso interno, não repassar ao cliente.',
+      },
+      {
+        id: '90083',
+        title: 'Conferir andamento no eproc - rotina interna',
+        status: '3',
+        deadline: daysAhead(2),
+        createdDate: daysAgo(5),
+        closedDate: null,
+        groupId: GROUP,
+        ufCrmTask: ['D_5008'],
+        description: 'Rotina de acompanhamento. Honorários contratuais: 30%.',
+      },
+      {
+        id: '90084',
+        title: 'Prazo - Minutar réplica art. 351 - VC - ID: 5008',
+        status: '5',
+        deadline: daysAgo(20),
+        createdDate: daysAgo(30),
+        closedDate: daysAgo(21),
+        groupId: GROUP,
+        ufCrmTask: ['D_5008'],
+        description: 'Concluída. Não deve aparecer como movimento em curso.',
+      },
+    ],
+  },
+
   /* ─── 7. Fase 5 — arquivado ───────────────────────────────────────────── */
   {
     ID: '5007',

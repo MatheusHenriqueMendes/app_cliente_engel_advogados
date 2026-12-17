@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 
+import { SUBSTEPS } from '@/config/process-substeps';
 import { PHASES, TRAIL_STEPS, type TrailVariables } from '@/config/process-trail';
 import { MockBitrixRepository } from '@/lib/bitrix/mock-repository';
 import { clientProcessSchema } from '@/lib/dto/client-process';
@@ -30,6 +31,8 @@ function todosOsTextosDaTrilha(): string[] {
     }
   }
   for (const phase of PHASES) textos.push(phase.title, phase.summary);
+  // Os subníveis também são texto que o cliente lê.
+  for (const sub of SUBSTEPS) textos.push(sub.label, sub.text);
   return textos;
 }
 

@@ -114,7 +114,7 @@ export function ProcessOverview({
                   </span>
                 </span>
                 {process.hasDelayNotice ? (
-                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-amber-300/80" />
+                  <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-warn-strong/85" />
                 ) : null}
                 <span aria-hidden className="shrink-0 text-mist/30">
                   ›
@@ -260,8 +260,8 @@ function ProcessCard({
         </div>
 
         {process.hasDelayNotice ? (
-          <p className="flex items-center gap-2 text-[0.7rem] text-amber-200/75">
-            <span className="h-1.5 w-1.5 rounded-full bg-amber-300/80" />
+          <p className="flex items-center gap-2 text-[0.7rem] text-warn-strong/90">
+            <span className="h-1.5 w-1.5 rounded-full bg-warn-strong/85" />
             Há uma observação sobre o prazo desta etapa
           </p>
         ) : null}

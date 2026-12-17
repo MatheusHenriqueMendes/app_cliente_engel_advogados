@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Cormorant_Garamond, Inter } from 'next/font/google';
 
 import { PwaRegister } from '@/components/PwaRegister';
+import { THEME_BOOTSTRAP } from '@/components/ThemeToggle';
 
 import './globals.css';
 
@@ -42,7 +43,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#050C19',
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#050C19' },
+    { media: '(prefers-color-scheme: light)', color: '#F4F5F7' },
+  ],
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
@@ -50,7 +54,10 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="pt-BR" className={`${display.variable} ${sans.variable}`}>
+    <html lang="pt-BR" className={`${display.variable} ${sans.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: THEME_BOOTSTRAP }} />
+      </head>
       <body className="font-sans antialiased">
         {children}
         <PwaRegister />

@@ -11,6 +11,7 @@ import {
   TASK_DEAL_PREFIX,
   riteFromCaseData,
 } from '@/config/bitrix-fields';
+import { SUBSTEP_HOSTS, classifyTask } from '@/config/process-substeps';
 import {
   PHASES,
   SENTENCE_LOCK_TEXT,
@@ -36,6 +37,7 @@ import {
 import { CLOSED_TASK_STATUSES, type RawDealBundle, type RawTask } from '@/lib/bitrix/types';
 import type {
   ClientProcessDTO,
+  SubstepDTO,
   CurrentMomentDTO,
   DelayNoticeDTO,
   PhaseGroupDTO,
@@ -317,6 +319,56 @@ export function resolveSentenceLock(
   };
 }
 
+/* ───────────────────── subníveis da etapa macro ──────────────────────────── */
+
+/**
+ * Movimentos em curso dentro da etapa atual, lidos das tarefas de prazo
+ * ABERTAS do grupo "Gestão de prazos" vinculadas a este negócio.
+ *
+ * O título da tarefa serve só para reconhecer de qual movimento se trata. O que
+ * sai daqui é exclusivamente o texto homologado em `process-substeps.ts`.
+ * Tarefa que não casa com nenhum padrão conhecido não vira subnível: é melhor
+ * não exibir o movimento do que arriscar vazar texto interno.
+ */
+export function resolveSubsteps(
+  bundle: RawDealBundle,
+  step: TrailStep,
+  today = todayISO(),
+): SubstepDTO[] {
+  if (!SUBSTEP_HOSTS.has(step.id)) return [];
+
+  const abertas = tasksForDeal(bundle).filter(isTaskOpen);
+  const porId = new Map<string, SubstepDTO>();
+
+  for (const task of abertas) {
+    const definicao = classifyTask(task.title);
+    if (!definicao) continue;
+    // Duas tarefas do mesmo movimento viram um subnível só, com o prazo
+    // mais apertado entre elas.
+    const existente = porId.get(definicao.id);
+
+    let forecast = 'Em andamento';
+    let overdue = false;
+    if (task.deadline) {
+      const restante = businessDaysBetween(today, toISODate(new Date(task.deadline)));
+      forecast = describeRemaining(restante);
+      overdue = restante < 0;
+    }
+
+    if (!existente || (overdue && !existente.overdue)) {
+      porId.set(definicao.id, {
+        id: definicao.id,
+        label: definicao.label,
+        text: definicao.text,
+        forecast,
+        overdue,
+      });
+    }
+  }
+
+  return [...porId.values()];
+}
+
 /* ─────────────────────────── linha do tempo ──────────────────────────────── */
 
 function occurredSteps(bundle: RawDealBundle): Map<TrailStepId, string> {
@@ -339,6 +391,7 @@ export function buildTimeline(
   bundle: RawDealBundle,
   current: TrailStep,
   variables: TrailVariables,
+  substeps: SubstepDTO[] = [],
 ): PhaseGroupDTO[] {
   const occurred = occurredSteps(bundle);
   const currentPos = stepPosition(current.id);
@@ -365,6 +418,8 @@ export function buildTimeline(
       status,
       completedAt: status === 'concluida' ? onlyDate(occurred.get(step.id) ?? null) : null,
       conditional: step.conditional,
+      // Só a etapa em andamento tem movimento aberto para mostrar.
+      substeps: step.id === current.id ? substeps : [],
     };
   });
 
@@ -471,6 +526,7 @@ export function toClientProcess(bundle: RawDealBundle, today = todayISO()): Clie
   const forecast = computeForecast(bundle, current, variables, today);
   const delay = resolveDelayNotice(bundle, forecast);
   const lock = resolveSentenceLock(bundle, current, variablesForCurrentText(current, variables));
+  const substeps = resolveSubsteps(bundle, current, today);
 
   const momento: CurrentMomentDTO = {
     stepId: current.id,
@@ -483,6 +539,7 @@ export function toClientProcess(bundle: RawDealBundle, today = todayISO()): Clie
     nextPhase: nextPhaseTitle(current),
     awaitsCourt: current.awaitsCourt,
     lockedForLawyerContact: lock.locked,
+    substeps,
   };
 
   const summary = toProcessSummary(bundle, today);
@@ -494,6 +551,6 @@ export function toClientProcess(bundle: RawDealBundle, today = todayISO()): Clie
     pendingDocuments: current.id === '3_documentos' ? (variables.pendingDocuments ?? []) : [],
     courtFeesInstructions:
       current.id === '7_custas' ? (variables.courtFeesInstructions ?? null) : null,
-    timeline: buildTimeline(bundle, current, variables),
+    timeline: buildTimeline(bundle, current, variables, substeps),
   };
 }

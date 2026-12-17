@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 
-import type { ClientProcessDTO, PhaseGroupDTO } from '@/lib/dto/client-process';
+import type { ClientProcessDTO, PhaseGroupDTO, SubstepDTO } from '@/lib/dto/client-process';
 import { PhaseBadge, ProgressBar, StatusDot, formatLongDate } from './Primitives';
 
 export function ProcessDetail({
@@ -28,13 +28,14 @@ export function ProcessDetail({
           <h1 className="font-display text-[1.7rem] leading-tight text-mist sm:text-3xl">
             {process.title}
           </h1>
-          {process.caseNumber ? (
+          {/* O título já traz o número quando existe; repetir seria ruído. */}
+          {process.caseNumber && !process.title.includes(process.caseNumber) ? (
             <p className="font-mono text-xs tracking-tight text-mist/40">{process.caseNumber}</p>
-          ) : (
+          ) : !process.caseNumber ? (
             <p className="text-xs text-mist/35">
               O número do processo aparece aqui depois do protocolo.
             </p>
-          )}
+          ) : null}
         </div>
       </div>
 
@@ -60,44 +61,89 @@ export function ProcessDetail({
 function CurrentMoment({ process }: { process: ClientProcessDTO }) {
   const { current } = process;
 
+  /**
+   * As três perguntas que o painel existe para responder, em sequência.
+   * Cada degrau avança um pouco para a direita, para que a leitura siga a
+   * ordem: onde estou, quando tenho notícia, o que vem depois.
+   */
+  const degraus = [
+    {
+      rotulo: 'Onde o seu caso está',
+      valor: current.title,
+      apoio: `Fase ${process.phase.id} — ${process.phase.title}`,
+    },
+    {
+      rotulo: 'Em quanto tempo deve haver atualização',
+      valor: current.updateForecast,
+      apoio: current.awaitsCourt
+        ? 'Este prazo depende do juízo'
+        : `Prazo estimado da etapa: ${current.estimate.toLowerCase()}`,
+    },
+    {
+      rotulo: 'Próximo passo',
+      valor: current.nextStep,
+      apoio: current.nextPhase ? `Próxima fase: ${current.nextPhase}` : 'Última fase do caso',
+    },
+  ];
+
+  // Recuo crescente: o primeiro degrau encosta na margem, os seguintes avançam.
+  const recuo = ['ml-0', 'ml-4 sm:ml-8', 'ml-8 sm:ml-16'];
+
   return (
     <section className="rounded-xl2 border border-azure/25 bg-gradient-to-b from-ink-700/70 to-ink-800/50 p-5 shadow-card sm:p-6">
-      <p className="text-[0.65rem] uppercase tracking-[0.18em] text-azure-bright/80">
-        Onde o seu caso está
-      </p>
+      <ol className="space-y-5">
+        {degraus.map((degrau, index) => (
+          <li key={degrau.rotulo} className={`relative pl-6 ${recuo[index]}`}>
+            {/* Marcador do degrau, pulsando junto com o valor. */}
+            <span
+              aria-hidden
+              className="marcador-pulsante absolute left-0 top-[0.45rem] block h-2.5 w-2.5 rounded-full bg-azure-bright"
+              style={{ animationDelay: `${index * 0.35}s` }}
+            />
+            {/* Fio ligando um degrau ao seguinte. */}
+            {index < degraus.length - 1 ? (
+              <span
+                aria-hidden
+                className="absolute left-[0.3rem] top-[1.1rem] block w-px bg-gradient-to-b from-azure/50 to-transparent"
+                style={{ height: 'calc(100% + 0.9rem)' }}
+              />
+            ) : null}
 
-      <h2 className="mt-2 font-display text-2xl leading-snug text-mist">{current.title}</h2>
-
-      <div className="mt-4 space-y-3 text-[0.94rem] leading-relaxed text-mist/80">
-        {current.text.split('\n').map((line, index) =>
-          line.trim().startsWith('•') ? (
-            <p key={index} className="pl-3 text-mist/70">
-              {line}
+            <p className="text-[0.63rem] uppercase tracking-[0.16em] text-mist/40">
+              {degrau.rotulo}
             </p>
-          ) : line.trim() === '' ? null : (
-            <p key={index}>{line}</p>
-          ),
-        )}
+            <p
+              className="destaque-pulsante mt-1 font-display text-xl leading-snug sm:text-2xl"
+              style={{ animationDelay: `${index * 0.35}s` }}
+            >
+              {degrau.valor}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-mist/45">{degrau.apoio}</p>
+
+          </li>
+        ))}
+      </ol>
+
+      <div className="mt-7 border-t border-line pt-5">
+        <p className="text-[0.63rem] uppercase tracking-[0.16em] text-mist/40">
+          O que está acontecendo
+        </p>
+        <div className="mt-3 space-y-3 text-[0.94rem] leading-relaxed text-mist/80">
+          {current.text.split('\n').map((line, index) =>
+            line.trim().startsWith('•') ? (
+              <p key={index} className="pl-3 text-mist/70">
+                {line}
+              </p>
+            ) : line.trim() === '' ? null : (
+              <p key={index}>{line}</p>
+            ),
+          )}
+        </div>
       </div>
 
       <div className="mt-6">
         <ProgressBar value={process.progress} />
       </div>
-
-      <dl className="mt-6 grid gap-x-6 gap-y-4 border-t border-line pt-5 sm:grid-cols-2">
-        <Field
-          label="Em quanto tempo deve haver atualização"
-          value={current.updateForecast}
-          hint={
-            current.awaitsCourt
-              ? 'Este prazo depende do juízo'
-              : `Prazo estimado da etapa: ${current.estimate.toLowerCase()}`
-          }
-        />
-        <Field label="Próximo passo" value={current.nextStep} hint={
-          current.nextPhase ? `Próxima fase: ${current.nextPhase}` : 'Última fase do caso'
-        } />
-      </dl>
 
       {current.lockedForLawyerContact ? (
         <p className="mt-5 rounded-lg border border-line bg-ink-900/40 px-4 py-3 text-xs leading-relaxed text-mist/55">
@@ -109,25 +155,15 @@ function CurrentMoment({ process }: { process: ClientProcessDTO }) {
   );
 }
 
-function Field({ label, value, hint }: { label: string; value: string; hint?: string }) {
-  return (
-    <div>
-      <dt className="text-[0.65rem] uppercase tracking-[0.16em] text-mist/35">{label}</dt>
-      <dd className="mt-1 text-sm leading-relaxed text-mist/90">{value}</dd>
-      {hint ? <p className="mt-0.5 text-xs text-mist/40">{hint}</p> : null}
-    </div>
-  );
-}
-
 /* ─────────────────────── Regra do prazo superado ────────────────────────── */
 
 function DelayNotice({ delay }: { delay: NonNullable<ClientProcessDTO['delay']> }) {
   return (
-    <section className="rounded-xl border border-amber-300/20 bg-amber-300/[0.04] p-4 sm:p-5">
+    <section className="rounded-xl border border-warn/25 bg-warn/[0.06] p-4 sm:p-5">
       <div className="flex items-start gap-3">
-        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-300/80" />
+        <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-warn-strong/85" />
         <div className="space-y-2">
-          <p className="text-sm font-medium text-amber-100/90">Sobre o prazo desta etapa</p>
+          <p className="text-sm font-medium text-warn-strong">Sobre o prazo desta etapa</p>
           <p className="text-sm leading-relaxed text-mist/70">{delay.reason}</p>
           {delay.internal && delay.businessDaysLate !== null ? (
             <p className="text-xs text-mist/50">
@@ -141,6 +177,39 @@ function DelayNotice({ delay }: { delay: NonNullable<ClientProcessDTO['delay']> 
     </section>
   );
 }
+
+/**
+ * Subníveis de uma etapa macro.
+ *
+ * Cada item nasce de uma tarefa de prazo aberta no Bitrix24, mas o texto é
+ * sempre o homologado: nada do título interno da tarefa chega aqui.
+ */
+function SubstepList({ substeps }: { substeps: SubstepDTO[] }) {
+  return (
+    <ul className="mt-3 space-y-2.5 border-l border-line pl-4">
+      {substeps.map((substep) => (
+        <li key={substep.id} className="relative">
+          <span
+            aria-hidden
+            className={`absolute -left-[1.05rem] top-[0.4rem] block h-1.5 w-1.5 rounded-full ${
+              substep.overdue ? 'bg-warn-strong/85' : 'bg-azure/70'
+            }`}
+          />
+          <p className="text-[0.8rem] leading-snug text-mist/85">{substep.label}</p>
+          <p className="mt-0.5 text-xs leading-relaxed text-mist/50">{substep.text}</p>
+          <p
+            className={`mt-0.5 text-[0.7rem] ${
+              substep.overdue ? 'text-warn-strong/90' : 'text-mist/40'
+            }`}
+          >
+            {substep.forecast}
+          </p>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 
 /* ───────────────────────── Blocos auxiliares ────────────────────────────── */
 
@@ -295,6 +364,10 @@ function Timeline({ groups }: { groups: PhaseGroupDTO[] }) {
 
                         {step.status === 'em_andamento' ? (
                           <p className="text-xs text-mist/40">Próximo passo: {step.nextStep}</p>
+                        ) : null}
+
+                        {step.substeps.length > 0 ? (
+                          <SubstepList substeps={step.substeps} />
                         ) : null}
                       </div>
                     </li>

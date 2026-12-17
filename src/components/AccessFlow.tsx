@@ -205,7 +205,7 @@ export function AccessFlow() {
         </div>
 
         {error ? (
-          <p id="acesso-erro" role="alert" className="text-sm leading-relaxed text-amber-200/90">
+          <p id="acesso-erro" role="alert" className="text-sm leading-relaxed text-warn-strong/90">
             {error}
           </p>
         ) : null}
@@ -213,7 +213,7 @@ export function AccessFlow() {
         <button
           type="submit"
           disabled={!cpfReady || busy}
-          className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-[#0a66c9] disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
+          className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-azure-hover disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
         >
           {busy ? 'Enviando código…' : 'Continuar'}
         </button>
@@ -253,7 +253,7 @@ export function AccessFlow() {
       </div>
 
       {error ? (
-        <p role="alert" className="text-center text-sm leading-relaxed text-amber-200/90">
+        <p role="alert" className="text-center text-sm leading-relaxed text-warn-strong/90">
           {error}
         </p>
       ) : null}
@@ -262,7 +262,7 @@ export function AccessFlow() {
         type="button"
         onClick={() => submitCode(code)}
         disabled={code.length !== 6 || busy}
-        className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-[#0a66c9] disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
+        className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-azure-hover disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
       >
         {busy ? 'Validando…' : 'Entrar'}
       </button>

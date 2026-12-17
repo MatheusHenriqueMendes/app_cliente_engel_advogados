@@ -2,31 +2,92 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
+/**
+ * TEMAS — claro e escuro.
+ *
+ * Os nomes dos tokens vêm do tema escuro, que é o original da marca: `ink` são
+ * as superfícies e `mist` é o texto. No tema claro os dois se invertem, mas o
+ * nome é mantido para que nenhum componente precise saber qual tema está ativo.
+ *
+ * Os valores são triplas RGB porque o Tailwind precisa delas para aplicar
+ * modificadores de opacidade, como em `text-mist/55`.
+ *
+ * Paleta oficial (Brandbook Engel Advogados, versão 01.2026):
+ *   primárias   #050C19  #0C1528  #0858AF  #EFEFEF
+ *   secundárias #101C33  #162742  #4343FF
+ */
+:root,
+[data-theme='dark'] {
   color-scheme: dark;
+
+  --bg: 5 12 25; /* #050C19 */
+  --surface-1: 12 21 40; /* #0C1528 */
+  --surface-2: 16 28 51; /* #101C33 */
+  --surface-3: 22 39 66; /* #162742 */
+  --ink: 239 239 239; /* #EFEFEF — texto */
+  --accent: 8 88 175; /* #0858AF */
+  --accent-bright: 67 67 255; /* #4343FF */
+  --accent-hover: 10 102 201;
+
+  --line: rgba(239, 239, 239, 0.12);
+  --shadow-card: 0 1px 0 0 rgba(239, 239, 239, 0.08), 0 18px 40px -24px rgba(0, 0, 0, 0.9);
+
+  --glow-1: rgba(8, 88, 175, 0.2);
+  --glow-2: rgba(22, 39, 66, 0.55);
+
+  /* Atenção: avisos de prazo e aviso de demonstração. */
+  --warn: 253 230 138;
+  --warn-strong: 252 211 77;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+
+  --bg: 244 245 247;
+  --surface-1: 255 255 255;
+  --surface-2: 255 255 255;
+  --surface-3: 226 230 236;
+  --ink: 12 21 40; /* #0C1528 — texto */
+  --accent: 8 88 175;
+  /* Mais fechado que o #4343FF para manter contraste sobre fundo claro. */
+  --accent-bright: 42 42 190;
+  --accent-hover: 6 70 140;
+
+  --line: rgba(12, 21, 40, 0.14);
+  --shadow-card: 0 1px 2px 0 rgba(12, 21, 40, 0.05), 0 12px 32px -20px rgba(12, 21, 40, 0.28);
+
+  --glow-1: rgba(8, 88, 175, 0.08);
+  --glow-2: rgba(12, 21, 40, 0.05);
+
+  /* Sobre fundo claro, o âmbar precisa fechar bastante para continuar legível. */
+  --warn: 124 65 10;
+  --warn-strong: 180 95 15;
 }
 
 html,
 body {
-  background-color: #050c19;
-  color: #efefef;
+  background-color: rgb(var(--bg));
+  color: rgb(var(--ink));
   -webkit-font-smoothing: antialiased;
 }
 
 body {
-  /* Fundo com a profundidade do brandbook: azul noite sobre quase preto. */
+  /* Profundidade do brandbook. No tema claro vira um véu quase imperceptível. */
   background-image:
-    radial-gradient(900px 520px at 78% -8%, rgba(8, 88, 175, 0.2), transparent 62%),
-    radial-gradient(620px 420px at 6% 102%, rgba(22, 39, 66, 0.55), transparent 60%);
+    radial-gradient(900px 520px at 78% -8%, var(--glow-1), transparent 62%),
+    radial-gradient(620px 420px at 6% 102%, var(--glow-2), transparent 60%);
   background-attachment: fixed;
   min-height: 100dvh;
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease;
 }
 
-/* Respeita a area segura do iOS em PWA instalado. */
+/* Respeita a área segura do iOS em PWA instalado. */
 .safe-top { padding-top: max(1rem, env(safe-area-inset-top)); }
 .safe-bottom { padding-bottom: max(1.25rem, env(safe-area-inset-bottom)); }
 
-/* Carrossel horizontal: Telas 2 (desktop e mobile). */
+/* Carrossel horizontal: Tela 2. */
 .snap-row {
   scroll-snap-type: x mandatory;
   scrollbar-width: none;
@@ -40,16 +101,57 @@ body {
   .snap-item { scroll-snap-align: start; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-    scroll-behavior: auto !important;
+/* Campo de OTP: um dígito por caixa. */
+.otp-box {
+  caret-color: rgb(var(--accent-bright));
+  font-variant-numeric: tabular-nums;
+}
+
+/**
+ * Destaque pulsante da escada do momento atual.
+ *
+ * É um pulso de luminosidade, não um pisca-pisca de ligar e desligar. Texto que
+ * some e volta dificulta a leitura, e cintilação rápida é risco real para quem
+ * tem fotossensibilidade. O pulso chama a atenção sem nenhum dos dois.
+ */
+@keyframes pulso-destaque {
+  0%, 100% {
+    opacity: 1;
+    text-shadow: 0 0 0 transparent;
+  }
+  50% {
+    opacity: 0.72;
+    text-shadow: 0 0 14px rgba(var(--accent-bright) / 0.45);
   }
 }
 
-/* Campo de OTP: um digito por caixa. */
-.otp-box {
-  caret-color: #4343ff;
-  font-variant-numeric: tabular-nums;
+@keyframes pulso-marcador {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(var(--accent-bright) / 0.4);
+  }
+  50% {
+    transform: scale(1.18);
+    box-shadow: 0 0 0 6px rgba(var(--accent-bright) / 0);
+  }
+}
+
+.destaque-pulsante {
+  color: rgb(var(--accent-bright));
+  animation: pulso-destaque 2.4s ease-in-out infinite;
+}
+
+.marcador-pulsante {
+  animation: pulso-marcador 2.4s ease-in-out infinite;
+}
+
+/* Sem animação para quem pediu menos movimento no sistema. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .destaque-pulsante { opacity: 1; }
 }

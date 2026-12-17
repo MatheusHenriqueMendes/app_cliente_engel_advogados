@@ -7,28 +7,36 @@ import type { Config } from 'tailwindcss';
  */
 const config: Config = {
   content: ['./src/**/*.{ts,tsx}'],
+  darkMode: ['class', '[data-theme="dark"]'],
   theme: {
     extend: {
+      // Os valores vêm das CSS variables definidas em globals.css, para que o
+      // mesmo nome de classe sirva aos dois temas. Ver o comentário lá.
       colors: {
         ink: {
-          900: '#050C19',
-          800: '#0C1528',
-          700: '#101C33',
-          600: '#162742',
+          900: 'rgb(var(--bg) / <alpha-value>)',
+          800: 'rgb(var(--surface-1) / <alpha-value>)',
+          700: 'rgb(var(--surface-2) / <alpha-value>)',
+          600: 'rgb(var(--surface-3) / <alpha-value>)',
         },
         azure: {
-          DEFAULT: '#0858AF',
-          bright: '#4343FF',
+          DEFAULT: 'rgb(var(--accent) / <alpha-value>)',
+          bright: 'rgb(var(--accent-bright) / <alpha-value>)',
+          hover: 'rgb(var(--accent-hover) / <alpha-value>)',
         },
-        mist: '#EFEFEF',
-        line: 'rgba(239,239,239,0.12)',
+        mist: 'rgb(var(--ink) / <alpha-value>)',
+        warn: {
+          DEFAULT: 'rgb(var(--warn) / <alpha-value>)',
+          strong: 'rgb(var(--warn-strong) / <alpha-value>)',
+        },
+        line: 'var(--line)',
       },
       fontFamily: {
         display: ['var(--font-display)', 'Cormorant Garamond', 'Georgia', 'serif'],
         sans: ['var(--font-sans)', 'Inter', 'system-ui', 'sans-serif'],
       },
       boxShadow: {
-        card: '0 1px 0 0 rgba(239,239,239,0.08), 0 18px 40px -24px rgba(0,0,0,0.9)',
+        card: 'var(--shadow-card)',
       },
       borderRadius: { xl2: '1.25rem' },
       keyframes: {

@@ -16,6 +16,21 @@ export const phaseSchema = z
   })
   .strict();
 
+/**
+ * Subnível de uma etapa macro, vindo de uma tarefa de prazo aberta.
+ * Carrega só texto homologado: o título interno da tarefa não atravessa.
+ */
+export const substepSchema = z
+  .object({
+    id: z.string(),
+    label: z.string(),
+    text: z.string(),
+    /** Previsão em palavras, sempre como estimativa. */
+    forecast: z.string(),
+    overdue: z.boolean(),
+  })
+  .strict();
+
 export const timelineEntrySchema = z
   .object({
     stepId: z.string(),
@@ -28,6 +43,8 @@ export const timelineEntrySchema = z
     /** Data real de entrada na etapa, quando o histórico de estágios registrou. */
     completedAt: z.string().nullable(),
     conditional: z.boolean(),
+    /** Movimentos em curso dentro desta etapa. Vazio quando não há. */
+    substeps: z.array(substepSchema),
   })
   .strict();
 
@@ -66,6 +83,8 @@ export const currentMomentSchema = z
     awaitsCourt: z.boolean(),
     /** Verdadeiro quando a trava da sentença está ativa. */
     lockedForLawyerContact: z.boolean(),
+    /** Movimentos em curso dentro da etapa atual. */
+    substeps: z.array(substepSchema),
   })
   .strict();
 
@@ -101,6 +120,7 @@ export const sessionInfoSchema = z
   .strict();
 
 export type PhaseDTO = z.infer<typeof phaseSchema>;
+export type SubstepDTO = z.infer<typeof substepSchema>;
 export type TimelineEntryDTO = z.infer<typeof timelineEntrySchema>;
 export type PhaseGroupDTO = z.infer<typeof phaseGroupSchema>;
 export type DelayNoticeDTO = z.infer<typeof delayNoticeSchema>;

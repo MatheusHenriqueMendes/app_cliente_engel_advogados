@@ -112,7 +112,7 @@ export function DemoAccess() {
         </div>
 
         {error ? (
-          <p role="alert" className="text-sm leading-relaxed text-amber-200/90">
+          <p role="alert" className="text-sm leading-relaxed text-warn-strong/90">
             {error}
           </p>
         ) : null}
@@ -120,7 +120,7 @@ export function DemoAccess() {
         <button
           type="submit"
           disabled={!pronto}
-          className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-[#0a66c9] disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
+          className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-azure-hover disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
         >
           Continuar
         </button>
@@ -182,7 +182,7 @@ export function DemoAccess() {
         type="button"
         onClick={() => contato && router.push(`/demo/${contato.id}/processos/`)}
         disabled={codigo.length !== 6}
-        className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-[#0a66c9] disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
+        className="w-full rounded-xl bg-azure px-4 py-3.5 text-sm font-medium tracking-wide text-white transition-all hover:bg-azure-hover disabled:cursor-not-allowed disabled:bg-ink-600 disabled:text-mist/35"
       >
         Entrar
       </button>

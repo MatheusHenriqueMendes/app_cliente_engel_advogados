@@ -96,6 +96,12 @@ export function DemoAccess() {
         Entrar
       </button>
 
+      <p className="border-t border-line pt-5 text-xs leading-relaxed text-mist/45">
+        Guarde a sua chave. Quando alguém entrar em contato em nome da Engel, peça a chave para
+        confirmar que é mesmo a nossa equipe. Nós nunca vamos dizer a sua chave a você: somos nós
+        que pedimos, e só você responde.
+      </p>
+
       <div className="space-y-2 border-t border-line pt-5">
         <p className="text-[0.68rem] uppercase tracking-[0.16em] text-mist/35">
           Acessos desta demonstração

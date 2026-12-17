@@ -59,11 +59,17 @@ class MemoryStore implements KvStore {
 
   async del(key: string): Promise<void> {
     this.data.delete(key);
+    // As janelas de rate limiting vivem em outro mapa; esquecer delas fazia
+    // `resetRateLimit` não surtir efeito nenhum.
+    this.windows.delete(key);
   }
 
   async delByPrefix(prefix: string): Promise<void> {
     for (const key of this.data.keys()) {
       if (key.startsWith(prefix)) this.data.delete(key);
+    }
+    for (const key of this.windows.keys()) {
+      if (key.startsWith(prefix)) this.windows.delete(key);
     }
   }
 

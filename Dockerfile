@@ -13,6 +13,10 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # O build baixa as fontes do Google uma única vez e as embute no bundle.
 ENV BUILD_STANDALONE=1
+# O caminho precisa estar presente no build: o Next embute o basePath nos
+# assets e nas rotas, não dá para decidir isso só em tempo de execução.
+ARG APP_BASE_PATH=/appcliente
+ENV APP_BASE_PATH=$APP_BASE_PATH
 RUN npm run build
 
 # ─── 3. runtime ──────────────────────────────────────────────────────────────

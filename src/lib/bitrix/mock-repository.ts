@@ -26,6 +26,7 @@ import type { RawContact, RawDeal, RawDealBundle, RawStageHistoryEntry, RawTask 
 
 /** Campos reais do portal. */
 const CPF_FIELD = 'UF_CRM_1593099636001';
+const CHAVE_FIELD = 'UF_CRM_CHAVE_PAINEL';
 const F_CASE = 'UF_CRM_1598022938108';
 const F_REU = 'UF_CRM_1598022884029';
 const F_HEARING = 'UF_CRM_1670959674051';
@@ -57,6 +58,7 @@ const CONTACTS: RawContact[] = [
     EMAIL: [{ VALUE: 'mariana.prado@exemplo.com.br', VALUE_TYPE: 'HOME' }],
     // Com pontuação, como boa parte da base real.
     [CPF_FIELD]: '529.982.247-25',
+    [CHAVE_FIELD]: 'HJKM-4T9-PQR',
   },
   {
     ID: '1002',
@@ -66,6 +68,7 @@ const CONTACTS: RawContact[] = [
     EMAIL: [{ VALUE: 'rafael.lins@exemplo.com.br', VALUE_TYPE: 'WORK' }],
     // Só dígitos, como o restante da base real.
     [CPF_FIELD]: '11144477735',
+    [CHAVE_FIELD]: 'XBNC-78V-WYD',
   },
   {
     ID: '1003',
@@ -74,6 +77,7 @@ const CONTACTS: RawContact[] = [
     PHONE: [{ VALUE: '+5541997654321', VALUE_TYPE: 'MOBILE' }],
     EMAIL: [{ VALUE: 'helena.camargo@exemplo.com.br', VALUE_TYPE: 'HOME' }],
     [CPF_FIELD]: '390.533.447-05',
+    [CHAVE_FIELD]: 'QRTU-346-FGH',
   },
 ];
 

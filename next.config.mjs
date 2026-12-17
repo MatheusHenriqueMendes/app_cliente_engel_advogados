@@ -12,6 +12,9 @@ const isDemo = process.env.BUILD_TARGET === 'demo';
 // O servidor autocontido só é gerado quando a imagem Docker vai usá-lo.
 // Sem isso, `next start` avisa que não funciona com output standalone.
 const isStandalone = process.env.BUILD_STANDALONE === '1';
+// Caminho em que o app é servido. Vazio na raiz do domínio; '/appcliente'
+// quando um proxy reverso o publica dentro do site da Engel.
+const appBasePath = process.env.APP_BASE_PATH ?? '';
 
 async function securityHeaders() {
   return [
@@ -52,7 +55,11 @@ const nextConfig = {
           NEXT_PUBLIC_DEMO: '1',
         },
       }
-    : { headers: securityHeaders }),
+    : {
+        headers: securityHeaders,
+        ...(appBasePath ? { basePath: appBasePath } : {}),
+        env: { NEXT_PUBLIC_BASE_PATH: appBasePath },
+      }),
 };
 
 export default nextConfig;

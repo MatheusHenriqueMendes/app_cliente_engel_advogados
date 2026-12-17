@@ -29,8 +29,8 @@ npm run dev                         # http://localhost:3000
 | `390.533.447-05` | Helena Duarte | Fase 2 (custas, 15 dias corridos) e processo arquivado |
 
 O CPF do primeiro contato está gravado com pontuação e o do segundo só com
-dígitos, como acontece na base real. O código OTP aparece no console do
-servidor: `[OTP mock] código 123456 destinado a ma****@exemplo.com.br`.
+dígitos, como acontece na base real. As chaves de acesso do modo mock são
+`HJKM-4T9-PQR`, `XBNC-78V-WYD` e `QRTU-346-FGH`, na ordem da tabela acima.
 
 ---
 
@@ -136,13 +136,14 @@ src/
       index.ts            Fábrica: alterna por USE_BITRIX_MOCK
     dto/client-process.ts Schemas Zod strict — a fronteira de saída
     trail/resolve.ts      Tradução Bitrix → trilha do cliente (sanitização)
-    otp/                  Adapter de OTP: mock, WhatsApp (Meta direta), e-mail
+    access-key.ts         Formato e normalização da chave (também no cliente)
+    access-key.server.ts  Geração e comparação em tempo constante
     session.ts            JWT HS256 em cookie HttpOnly/Secure/SameSite=Strict
     business-days.ts      Dias úteis, feriados nacionais fixos e móveis
     rate-limit.ts         Janela deslizante por IP e por CPF
     cache.ts              TTL em memória, com colapso de chamadas concorrentes
   app/
-    acesso/               Tela 1 — CPF e OTP
+    acesso/               Tela 1 — CPF e chave de acesso
     processos/            Tela 2 — visão horizontal dos processos
     processos/[id]/       Tela 3 — íntegra do processo
     api/                  Rotas de autenticação e de processos
@@ -151,12 +152,14 @@ scripts/bitrix-discovery.ts
 
 ### Segurança
 
-- **CPF sozinho não abre nada.** O fluxo é CPF → OTP de 6 dígitos → sessão.
+- **CPF sozinho não abre nada.** O fluxo é CPF + chave de acesso → sessão. CPF
+  no Brasil não é segredo, então a chave é o fator que de fato protege.
 - Cookie de sessão **HttpOnly, Secure, SameSite=Strict**, assinado (HS256),
   carregando apenas `CONTACT_ID` e o primeiro nome. O CPF nunca entra no cookie.
-- Código OTP guardado como HMAC-SHA256, comparado em tempo constante, com TTL,
-  limite de tentativas e cooldown de reenvio.
-- **Rate limiting duplo:** por IP e por CPF, para impedir varredura.
+- Chave comparada em **tempo constante**, para o tempo de resposta não revelar
+  quantos caracteres iniciais estão certos.
+- **Bloqueio por tentativas:** 5 por CPF a cada 15 minutos e 20 por IP a cada
+  10 minutos. O limite por CPF é o que importa: ele sobrevive à troca de IP.
 - **Prevenção de IDOR:** toda consulta a um processo passa por
   `getDealBundle(contactId, dealId)`, que só devolve o negócio quando ele
   pertence ao contato da sessão **e** está na `CATEGORY_ID` configurada.
@@ -261,79 +264,139 @@ produção, basta remover `src/app/demo` antes do deploy do app real.
 
 ---
 
+## Acesso do cliente: CPF e chave
+
+O cliente entra com o CPF e uma **chave de acesso** gerada pelo escritório. Não
+há código por e-mail: o fluxo de OTP foi removido, e com ele a dependência de
+SMTP.
+
+A chave também é o combinado antigolpe. Quem liga em nome da Engel **pede** a
+chave; nunca a diz. Dizer a chave em voz alta a queima nos dois papéis: deixa
+de provar quem é o cliente e deixa de provar quem é a Engel. O texto na tela de
+acesso diz isso ao cliente.
+
+### Formato
+
+Dez caracteres num alfabeto sem ambiguidade — sem `0/O`, `1/I/L`, `5/S`, `2/Z` —
+exibidos como `ABCD-123-EFG`. Cerca de 47 bits. A conferência ignora caixa,
+hífen e espaço, porque cobrar exatidão disso só geraria chamado no suporte.
+
+### Onde a chave mora
+
+Num campo do **contato** no Bitrix24, em texto legível. Foi decisão da Engel,
+para que a equipe possa informá-la ao cliente e a Sofia possa reenviar a mesma
+chave.
+
+O custo dessa escolha está registrado aqui: **a chave é visível a todo usuário
+do portal e a qualquer integração que use o webhook**. As defesas que compensam
+isso são:
+
+- bloqueio de **5 tentativas por CPF a cada 15 minutos**, que continua valendo
+  mesmo se o atacante trocar de IP;
+- limite adicional de 20 tentativas por IP a cada 10 minutos;
+- comparação em **tempo constante**, para o tempo de resposta não revelar
+  quantos caracteres iniciais estão certos;
+- resposta idêntica para CPF inexistente, chave errada e cadastro sem chave,
+  para o painel não virar uma lista de quem é cliente da Engel.
+
+Se um dia quiserem fechar essa exposição, basta guardar o hash em vez da chave:
+aí ninguém lê a chave, e "reenviar" passa a ser "gerar outra".
+
+### Gerar as chaves
+
+```bash
+B24_WEBHOOK=... npx tsx scripts/gerar-chaves.ts piloto-painel-clientes.csv
+```
+
+O script **não escreve no Bitrix24**. Ele lê os contatos e produz
+`chaves-de-acesso.csv` para a equipe importar. Escrita no portal exige
+autorização do responsável, e uma importação conferida à mão é mais segura do
+que um laço de `update` correndo sobre a base de clientes.
+
+Trate o arquivo gerado como lista de senhas.
+
+---
+
 ## Como publicar na web
 
-O painel **não roda em GitHub Pages**. Pages serve arquivo estático, e aqui
-existe servidor: as rotas de API, o webhook do Bitrix24 (que só pode ser
-chamado do backend, nunca do navegador), o cookie de sessão assinado e o envio
-do código por e-mail. O GitHub entra como repositório e CI; quem executa é
-outro lugar.
+O painel não roda em GitHub Pages: há servidor por trás das rotas de API, do
+webhook do Bitrix24 e do cookie de sessão. O Pages continua servindo só a
+demonstração estática.
 
 ### Antes de qualquer deploy
 
-**O store precisa ser compartilhado.** Desafio de OTP, rate limiting e cache
-vivem em `src/lib/store.ts`. Sem `REDIS_URL`, ficam na memória do processo — e
-aí, com mais de uma instância, o código de OTP gerado numa não existe na que
-valida, e o login falha de forma intermitente. Com `REDIS_URL` definida, tudo
-passa ao Redis e o problema some.
+1. **Criar o campo da chave** no contato do Bitrix24 e apontá-lo em
+   `BITRIX24_CONTACT_ACCESS_KEY_FIELD`.
+2. **Gerar e importar as chaves** dos clientes do piloto.
+3. **Store compartilhado.** Com mais de uma instância, `REDIS_URL` é
+   obrigatória: o bloqueio por tentativas precisa ser visto por todas elas,
+   senão um atacante ganha 5 tentativas por instância.
+4. **Vulnerabilidade do Next.** `npm audit` aponta um DoS em Server Components
+   que só é corrigido no Next 16. Decidir a migração antes de abrir para
+   cliente real.
 
-Resumindo: **instância única** pode rodar sem Redis; **Vercel serverless ou
-réplicas** exigem Redis.
+### Publicar em engeladvogados.com.br/appcliente
 
-### Opção A — VPS com Docker (recomendada)
+O caminho precisa de duas peças: o app rodando em algum lugar, e o servidor que
+responde por `engeladvogados.com.br` repassando `/appcliente` para ele.
 
-Mantém CPF e dados de processo na infraestrutura do escritório, e aproveita um
-Redis que já exista na máquina.
+**1. O app, na VPS**
 
 ```bash
-cp .env.example .env            # preencha webhook, SESSION_SECRET e SMTP
+cp .env.example .env            # webhook, SESSION_SECRET, campo da chave
 openssl rand -base64 48         # gere o SESSION_SECRET
 docker compose up -d --build
 ```
 
-Em VPS que já roda Redis, aponte `REDIS_URL` para ele, use um `REDIS_PREFIX`
-próprio para não colidir com as outras chaves e remova o serviço `redis` do
-`docker-compose.yml`. Depois é só pôr o domínio e o certificado na frente
-(Traefik, Nginx ou o proxy do EasyPanel).
+O `APP_BASE_PATH=/appcliente` já vem no `.env.example` e **é usado em tempo de
+build**: o Next embute o caminho nos assets e nas rotas, então não dá para
+decidir isso só na execução. Trocar o caminho exige rebuild.
 
-### Opção B — Vercel
+Na VPS que já roda Redis, aponte `REDIS_URL` para ele, use um `REDIS_PREFIX`
+próprio e remova o serviço `redis` do `docker-compose.yml`.
 
-O caminho mais rápido para um link de teste: importar o repositório do GitHub e
-preencher as variáveis de ambiente. Duas ressalvas:
+**2. O proxy reverso**
 
-- `REDIS_URL` é **obrigatória** (Upstash, Vercel KV ou o Redis do escritório
-  exposto com TLS). Sem ela o login fica intermitente.
-- O webhook do Bitrix24 passa a sair dos IPs da Vercel. Se o portal tiver
-  restrição por IP, some os ranges deles à lista.
+Depende de quem serve o site hoje. Com Nginx no mesmo servidor:
+
+```nginx
+location /appcliente/ {
+    proxy_pass http://127.0.0.1:3000/appcliente/;
+    proxy_set_header Host              $host;
+    proxy_set_header X-Real-IP         $remote_addr;
+    # Sem este cabeçalho, o rate limiting enxerga todos os clientes
+    # como um IP só — o do proxy.
+    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}
+```
+
+Com Traefik ou com o proxy do EasyPanel, o equivalente é uma regra de
+`PathPrefix(/appcliente)` apontando para o contêiner.
+
+Se o site estiver numa plataforma gerenciada que não permita proxy por
+caminho, o caminho `/appcliente` não é possível, e a saída é o subdomínio
+`appcliente.engeladvogados.com.br` — um registro DNS e certificado
+automático, sem encostar no site atual.
+
+**3. Conferir depois de subir**
+
+- `https://engeladvogados.com.br/appcliente` abre a tela de acesso
+- entrar com um CPF e a chave de um cliente do piloto
+- o cookie de sessão vem `Secure` (só funciona em HTTPS)
+- o rate limiting conta por cliente, e não por proxy: cinco tentativas erradas
+  seguidas com o mesmo CPF devem devolver 429
 
 ### Variáveis de ambiente em produção
 
 | Variável | Observação |
 | --- | --- |
-| `BITRIX24_WEBHOOK_URL` | Webhook de entrada do portal. Nunca commitar, nunca prefixar com `NEXT_PUBLIC_` |
+| `BITRIX24_WEBHOOK_URL` | Webhook de entrada. Nunca commitar, nunca prefixar com `NEXT_PUBLIC_` |
 | `USE_BITRIX_MOCK` | `false` em produção |
+| `BITRIX24_CONTACT_ACCESS_KEY_FIELD` | Campo do contato com a chave |
+| `APP_BASE_PATH` | `/appcliente`. Usado em tempo de build |
 | `SESSION_SECRET` | `openssl rand -base64 48`, mínimo 32 caracteres |
 | `REDIS_URL` | Obrigatória com mais de uma instância |
-| `OTP_PROVIDER` | `email` |
-| `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASSWORD` / `SMTP_FROM` | Remetente no domínio da Engel, com SPF e DKIM, senão o código cai em spam |
-
-O `.env.local` está no `.gitignore` e deve continuar assim: o webhook dá acesso
-de leitura e escrita ao CRM inteiro.
-
-### Checklist antes de abrir para cliente de verdade
-
-1. Domínio próprio com HTTPS — o cookie de sessão é `Secure` e não viaja em HTTP.
-2. `USE_BITRIX_MOCK=false` e os três campos pendentes criados no Bitrix.
-3. SMTP com SPF e DKIM configurados no domínio da Engel.
-4. Redis, se houver mais de uma instância.
-5. Testar o fluxo com um CPF real de cliente antes de divulgar.
-6. Conferir o de-para dos estágios com quem opera o funil.
-
-### CI
-
-`.github/workflows/ci.yml` roda checagem de tipos, os testes e o build a cada
-push e pull request. É o que impede que uma mudança quebre a sanitização ou as
-diretrizes de linguagem sem ninguém perceber.
 
 ---
 
@@ -361,7 +424,7 @@ vetor recuperado diretamente do PDF do brandbook, e também em
 | Custas | 15 dias **corridos** — `estimateInCalendarDays` |
 | Notificação à empresa | "Conforme o tipo de caso", sem número |
 | Rito | Lido do número do processo e da situação das custas |
-| OTP | **E-mail**, via SMTP (`EmailOtpProvider`) |
+| Acesso | **CPF + chave de acesso**, sem código por e-mail |
 | Título do caso | Parte contrária + número do processo, com o nome normalizado |
 
 ## Pendências — três campos a criar no Bitrix

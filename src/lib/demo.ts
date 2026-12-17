@@ -23,19 +23,22 @@ export const DEMO_CONTACTS = [
     id: '1001',
     firstName: 'Mariana',
     cpf: '52998224725',
+    chave: 'HJKM-4T9-PQR',
     resumo: 'Quatro casos: documentos pendentes, prazo superado e alvará',
   },
   {
     id: '1002',
     firstName: 'Rafael',
     cpf: '11144477735',
+    chave: 'XBNC-78V-WYD',
     resumo: 'Um caso em sentença, com a trava de contato do advogado',
   },
   {
     id: '1003',
     firstName: 'Helena',
     cpf: '39053344705',
-    resumo: 'Custas a pagar e um processo já arquivado',
+    chave: 'QRTU-346-FGH',
+    resumo: 'Custas a pagar, um caso com emenda em curso e um arquivado',
   },
 ] as const;
 

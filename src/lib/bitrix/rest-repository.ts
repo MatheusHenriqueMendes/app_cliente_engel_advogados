@@ -8,6 +8,7 @@
 
 import {
   CLIENT_CATEGORY_IDS,
+  CONTACT_ACCESS_KEY_FIELD,
   CONTACT_CPF_FIELD,
   DEADLINE_GROUP_ID,
   DEADLINE_GROUP_NAME,
@@ -88,7 +89,15 @@ export class RestBitrixRepository implements BitrixRepository {
         method: 'crm.contact.list',
         params: {
           filter: { [CONTACT_CPF_FIELD]: variant },
-          select: ['ID', 'NAME', 'LAST_NAME', 'PHONE', 'EMAIL', CONTACT_CPF_FIELD],
+          select: [
+            'ID',
+            'NAME',
+            'LAST_NAME',
+            'PHONE',
+            'EMAIL',
+            CONTACT_CPF_FIELD,
+            CONTACT_ACCESS_KEY_FIELD,
+          ],
           start: 0,
         },
       };

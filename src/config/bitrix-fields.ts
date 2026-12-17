@@ -39,6 +39,14 @@ export const DEADLINE_GROUP_ID = process.env.BITRIX24_DEADLINE_GROUP_ID ?? '551'
 export const CONTACT_CPF_FIELD = process.env.BITRIX24_CONTACT_CPF_FIELD ?? 'UF_CRM_1593099636001';
 
 /**
+ * Campo do contato onde fica a chave de acesso ao painel.
+ * PRECISA SER CRIADO no portal — ver o runbook no README.
+ * Sugestão de rótulo no Bitrix: "Chave de acesso ao painel".
+ */
+export const CONTACT_ACCESS_KEY_FIELD =
+  process.env.BITRIX24_CONTACT_ACCESS_KEY_FIELD ?? 'UF_CRM_CHAVE_PAINEL';
+
+/**
  * Campos do Negócio homologados para o cliente.
  * Tudo que NÃO estiver aqui jamais é solicitado ao Bitrix.
  */

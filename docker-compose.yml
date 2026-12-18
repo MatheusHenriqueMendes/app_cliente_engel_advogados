@@ -1,16 +1,24 @@
 # Subida local ou em VPS com Docker.
 #
 # O Redis aqui é opcional para uma instância única, e obrigatório assim que
-# houver mais de uma réplica: é ele que mantém o desafio de OTP visível entre
-# as instâncias. Em VPS que já roda Redis, aponte REDIS_URL para ele e remova
-# o serviço `redis` deste arquivo, usando um REDIS_PREFIX próprio.
+# houver mais de uma réplica: é ele que mantém a contagem de tentativas de
+# entrada visível entre as instâncias. Sem ele, cada réplica conta sozinha e
+# o limite de cinco tentativas por CPF é multiplicado pelo número de réplicas.
+#
+# Em VPS que já roda Redis, aponte REDIS_URL para ele com um REDIS_PREFIX
+# próprio e remova o serviço `redis` daqui. Nesse caso confira que a política
+# de memória seja `noeviction`: com `allkeys-lru` o Redis pode descartar as
+# janelas de tentativa sob pressão de memória e zerar o bloqueio.
 
 services:
   painel:
     build: .
     restart: unless-stopped
     ports:
-      - '3000:3000'
+      # Só o proxy reverso da própria máquina alcança o app. Publicar em
+      # 0.0.0.0 deixaria o painel acessível por http://IP:3000, sem TLS e
+      # com todos os acessos vindo do IP do proxy.
+      - '127.0.0.1:3000:3000'
     environment:
       NODE_ENV: production
       BITRIX24_WEBHOOK_URL: ${BITRIX24_WEBHOOK_URL}
@@ -22,7 +30,8 @@ services:
       SESSION_TTL_MINUTES: '30'
       BITRIX24_CONTACT_CPF_FIELD: UF_CRM_1593099636001
       BITRIX24_CONTACT_ACCESS_KEY_FIELD: ${BITRIX24_CONTACT_ACCESS_KEY_FIELD:-UF_CRM_CHAVE_PAINEL}
-      APP_BASE_PATH: ${APP_BASE_PATH:-/appcliente}
+      # Vazio para subdomínio próprio; '/appcliente' se for servido dentro do site.
+      APP_BASE_PATH: ${APP_BASE_PATH:-}
       REDIS_URL: redis://redis:6379
       REDIS_PREFIX: 'painel-engel:'
     depends_on:

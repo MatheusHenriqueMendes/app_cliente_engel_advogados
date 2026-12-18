@@ -8,7 +8,7 @@ import { chaveConfere } from '@/lib/access-key.server';
 import { getRepository } from '@/lib/bitrix';
 import { isValidCpf, onlyDigits } from '@/lib/cpf';
 import { clientIp, rateLimit } from '@/lib/rate-limit';
-import { SESSION_COOKIE, createSessionToken, sessionCookieOptions } from '@/lib/session';
+import { sessionCookieName, createSessionToken, sessionCookieOptions } from '@/lib/session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -94,6 +94,6 @@ export async function POST(request: Request) {
   }
 
   const response = NextResponse.json({ ok: true, firstName });
-  response.cookies.set(SESSION_COOKIE, token, sessionCookieOptions());
+  response.cookies.set(sessionCookieName(), token, sessionCookieOptions());
   return response;
 }

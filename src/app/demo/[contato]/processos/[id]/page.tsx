@@ -13,12 +13,13 @@ export async function generateStaticParams() {
 export default async function DemoProcesso({
   params,
 }: {
-  params: { contato: string; id: string };
+  params: Promise<{ contato: string; id: string }>;
 }) {
-  const contato = demoContactById(params.contato);
+  const { contato: contatoId, id } = await params;
+  const contato = demoContactById(contatoId);
   if (!contato) notFound();
 
-  const process = await demoProcess(contato.id, params.id);
+  const process = await demoProcess(contato.id, id);
   if (!process) notFound();
 
   return (

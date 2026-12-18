@@ -11,15 +11,21 @@ import { toClientProcess } from '@/lib/trail/resolve';
 
 export const dynamic = 'force-dynamic';
 
-export default async function ProcessoPage({ params }: { params: { id: string } }) {
+export default async function ProcessoPage({
+  params,
+}: {
+  // No Next 15+ os parâmetros de rota chegam como Promise.
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const session = await currentSession();
   if (!session) redirect('/acesso');
 
-  if (!/^\d+$/.test(params.id)) notFound();
+  if (!/^\d+$/.test(id)) notFound();
 
   // Mesma barreira contra IDOR da rota de API: o negócio precisa pertencer ao
   // contato autenticado e estar no funil configurado.
-  const bundle = await getRepository().getDealBundle(session.contactId, params.id);
+  const bundle = await getRepository().getDealBundle(session.contactId, id);
   if (!bundle || !CLIENT_CATEGORY_IDS.some((c) => String(c) === String(bundle.deal.CATEGORY_ID))) {
     notFound();
   }

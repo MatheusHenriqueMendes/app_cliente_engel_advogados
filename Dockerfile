@@ -15,7 +15,9 @@ COPY . .
 ENV BUILD_STANDALONE=1
 # O caminho precisa estar presente no build: o Next embute o basePath nos
 # assets e nas rotas, não dá para decidir isso só em tempo de execução.
-ARG APP_BASE_PATH=/appcliente
+# Vazio = app na raiz do domínio (uso com subdomínio próprio).
+# Para publicar dentro de um site existente, passe --build-arg APP_BASE_PATH=/appcliente.
+ARG APP_BASE_PATH=
 ENV APP_BASE_PATH=$APP_BASE_PATH
 RUN npm run build
 

@@ -323,6 +323,30 @@ O painel não roda em GitHub Pages: há servidor por trás das rotas de API, do
 webhook do Bitrix24 e do cookie de sessão. O Pages continua servindo só a
 demonstração estática.
 
+A publicação recomendada é em **`appcliente.engeladvogados.com.br`**, um
+subdomínio próprio apontando para a VPS.
+
+### Por que subdomínio, e não um caminho do site
+
+Não é só conveniência de infraestrutura. O subdomínio isola o painel:
+
+- **A sessão fica fora do alcance do site.** Dentro de `/appcliente`, o painel
+  dividiria a mesma origem com o site institucional. Qualquer script injetado
+  lá — um plugin de terceiro, um formulário, um pixel de campanha — passaria a
+  rodar na mesma origem do painel. Em subdomínio, a origem é outra.
+- **O cookie pode usar o prefixo `__Host-`.** O navegador só aceita um cookie
+  com esse nome se ele vier com `Secure`, `Path=/` e sem atributo `Domain`.
+  Isso impede que outro subdomínio da Engel, ou o próprio domínio, grave um
+  cookie de mesmo nome para o domínio inteiro e force uma sessão no painel.
+  Sob um caminho, o prefixo é inviável, porque ele exige `Path=/`.
+- **Uma falha de um lado não derruba o outro.** Deploy, certificado e
+  reinício do painel não encostam no site da Engel.
+- **Ninguém precisa mexer no servidor do site atual** para abrir uma rota nova.
+
+O caminho `/appcliente` continua suportado: basta `APP_BASE_PATH=/appcliente`
+na build. Nesse caso o cookie perde o prefixo e passa a ficar restrito ao
+prefixo de caminho.
+
 ### Antes de qualquer deploy
 
 1. **Criar o campo da chave** no contato do Bitrix24 e apontá-lo em
@@ -330,62 +354,105 @@ demonstração estática.
 2. **Gerar e importar as chaves** dos clientes do piloto.
 3. **Store compartilhado.** Com mais de uma instância, `REDIS_URL` é
    obrigatória: o bloqueio por tentativas precisa ser visto por todas elas,
-   senão um atacante ganha 5 tentativas por instância.
-4. **Vulnerabilidade do Next.** `npm audit` aponta um DoS em Server Components
-   que só é corrigido no Next 16. Decidir a migração antes de abrir para
-   cliente real.
+   senão o limite de cinco tentativas vale por instância, não por cliente.
 
-### Publicar em engeladvogados.com.br/appcliente
+### Passo a passo
 
-O caminho precisa de duas peças: o app rodando em algum lugar, e o servidor que
-responde por `engeladvogados.com.br` repassando `/appcliente` para ele.
+**1. DNS**
 
-**1. O app, na VPS**
+Um registro A para `appcliente` apontando para o IP da VPS. Se a zona estiver
+atrás de um proxy (Cloudflare e afins), ele pode ficar ligado — o app só
+depende de receber o IP real do cliente em `X-Forwarded-For`.
+
+**2. Segredos, no servidor**
 
 ```bash
-cp .env.example .env            # webhook, SESSION_SECRET, campo da chave
-openssl rand -base64 48         # gere o SESSION_SECRET
-docker compose up -d --build
+cp .env.example .env
+openssl rand -base64 48      # SESSION_SECRET
 ```
 
-O `APP_BASE_PATH=/appcliente` já vem no `.env.example` e **é usado em tempo de
-build**: o Next embute o caminho nos assets e nas rotas, então não dá para
-decidir isso só na execução. Trocar o caminho exige rebuild.
+O `.env` leva o webhook do Bitrix24, o `SESSION_SECRET` e o campo da chave.
+Nada disso vai para o repositório, e o webhook nunca pode ser prefixado com
+`NEXT_PUBLIC_`, que o expõe no bundle do navegador.
 
-Na VPS que já roda Redis, aponte `REDIS_URL` para ele, use um `REDIS_PREFIX`
-próprio e remova o serviço `redis` do `docker-compose.yml`.
+Deixe `APP_BASE_PATH` vazio: o app serve na raiz do subdomínio. O valor é
+usado **em tempo de build** — o Next embute o caminho nos assets —, então
+trocá-lo depois exige rebuild.
 
-**2. O proxy reverso**
+**3. Subir o app**
 
-Depende de quem serve o site hoje. Com Nginx no mesmo servidor:
+```bash
+docker compose up -d --build
+docker compose logs -f painel
+```
+
+O compose publica a porta em `127.0.0.1:3000`, não em `0.0.0.0`: só o proxy
+da própria máquina alcança o app. Sem isso, o painel responderia em
+`http://IP:3000` sem TLS, e todos os acessos chegariam com o IP do proxy.
+
+Na VPS que já roda Redis, aponte `REDIS_URL` para ele com um `REDIS_PREFIX`
+próprio e remova o serviço `redis` do compose. Confira que a política de
+memória seja `noeviction`: com `allkeys-lru`, o Redis pode descartar as
+janelas de tentativa sob pressão de memória e zerar o bloqueio.
+
+**4. TLS e proxy reverso**
+
+No EasyPanel: um domínio novo no serviço, apontando para a porta 3000, com
+certificado Let's Encrypt automático. O proxy do EasyPanel já envia
+`X-Forwarded-For`.
+
+Com Nginx direto:
 
 ```nginx
-location /appcliente/ {
-    proxy_pass http://127.0.0.1:3000/appcliente/;
-    proxy_set_header Host              $host;
-    proxy_set_header X-Real-IP         $remote_addr;
-    # Sem este cabeçalho, o rate limiting enxerga todos os clientes
-    # como um IP só — o do proxy.
-    proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
-    proxy_set_header X-Forwarded-Proto $scheme;
+server {
+    listen 443 ssl http2;
+    server_name appcliente.engeladvogados.com.br;
+
+    ssl_certificate     /etc/letsencrypt/live/appcliente.engeladvogados.com.br/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/appcliente.engeladvogados.com.br/privkey.pem;
+
+    # O cookie de sessão é Secure: sem HSTS, um primeiro acesso em http
+    # ainda pode ser interceptado antes do redirecionamento.
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+
+    location / {
+        proxy_pass http://127.0.0.1:3000;
+        proxy_set_header Host              $host;
+        proxy_set_header X-Real-IP         $remote_addr;
+        # Sem este cabeçalho, o rate limiting enxerga todos os clientes
+        # como um IP só — o do proxy.
+        proxy_set_header X-Forwarded-For   $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}
+
+server {
+    listen 80;
+    server_name appcliente.engeladvogados.com.br;
+    return 301 https://$host$request_uri;
 }
 ```
 
-Com Traefik ou com o proxy do EasyPanel, o equivalente é uma regra de
-`PathPrefix(/appcliente)` apontando para o contêiner.
+**5. Firewall**
 
-Se o site estiver numa plataforma gerenciada que não permita proxy por
-caminho, o caminho `/appcliente` não é possível, e a saída é o subdomínio
-`appcliente.engeladvogados.com.br` — um registro DNS e certificado
-automático, sem encostar no site atual.
+Abertas: 80, 443 e a porta do SSH. A 3000 e a do Redis não precisam sair da
+máquina — e com o bind em `127.0.0.1` já não saem.
 
-**3. Conferir depois de subir**
+### Conferir depois de subir
 
-- `https://engeladvogados.com.br/appcliente` abre a tela de acesso
-- entrar com um CPF e a chave de um cliente do piloto
-- o cookie de sessão vem `Secure` (só funciona em HTTPS)
-- o rate limiting conta por cliente, e não por proxy: cinco tentativas erradas
-  seguidas com o mesmo CPF devem devolver 429
+| O que | Como | Esperado |
+| --- | --- | --- |
+| HTTPS | abrir o subdomínio | cadeado, sem conteúdo misto |
+| Redirecionamento | `curl -I http://appcliente...` | 301 para https |
+| HSTS | `curl -I https://appcliente...` | `strict-transport-security` presente |
+| Cookie | DevTools → Application → Cookies | `__Host-engel_sessao`, Secure, HttpOnly, SameSite=Strict |
+| Cabeçalhos | `curl -I https://appcliente...` | `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff` |
+| Entrada | CPF e chave de um cliente do piloto | abre a lista de processos |
+| Bloqueio | cinco chaves erradas no mesmo CPF | a sexta devolve 429 |
+| IP real | repetir o bloqueio de outra rede | continua contando por CPF |
+| IDOR | trocar o id na URL de um processo | 404, igual ao de processo inexistente |
+| Vazamento | `curl -s .../api/processes` com sessão | sem chave, sem honorário, sem descrição de tarefa |
+| Porta direta | `curl http://IP:3000` de fora | sem resposta |
 
 ### Variáveis de ambiente em produção
 
@@ -394,8 +461,9 @@ automático, sem encostar no site atual.
 | `BITRIX24_WEBHOOK_URL` | Webhook de entrada. Nunca commitar, nunca prefixar com `NEXT_PUBLIC_` |
 | `USE_BITRIX_MOCK` | `false` em produção |
 | `BITRIX24_CONTACT_ACCESS_KEY_FIELD` | Campo do contato com a chave |
-| `APP_BASE_PATH` | `/appcliente`. Usado em tempo de build |
+| `APP_BASE_PATH` | Vazio no subdomínio. Usado em tempo de build |
 | `SESSION_SECRET` | `openssl rand -base64 48`, mínimo 32 caracteres |
+| `SESSION_TTL_MINUTES` | 30 por padrão |
 | `REDIS_URL` | Obrigatória com mais de uma instância |
 
 ---

@@ -10,8 +10,13 @@ export function generateStaticParams() {
   return DEMO_CONTACTS.map((c) => ({ contato: c.id }));
 }
 
-export default async function DemoProcessos({ params }: { params: { contato: string } }) {
-  const contato = demoContactById(params.contato);
+export default async function DemoProcessos({
+  params,
+}: {
+  params: Promise<{ contato: string }>;
+}) {
+  const { contato: contatoId } = await params;
+  const contato = demoContactById(contatoId);
   if (!contato) notFound();
 
   const processes = await demoSummaries(contato.id);
